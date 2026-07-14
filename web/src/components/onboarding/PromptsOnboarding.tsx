@@ -39,7 +39,7 @@ export function PromptsOnboarding({ projectId }: { projectId: string }) {
       description="Langfuse Prompt Management helps you centrally manage, version control, and collaboratively iterate on your prompts. Start using prompt management to improve your LLM application's performance and maintainability."
       valuePropositions={valuePropositions}
       primaryAction={{
-        label: "Create Prompt",
+        label: "Create a new prompt",
         href: `/project/${projectId}/prompts/new`,
       }}
       secondaryAction={{
