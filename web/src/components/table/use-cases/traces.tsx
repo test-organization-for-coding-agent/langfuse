@@ -1,5 +1,5 @@
 import { StarTraceToggle } from "@/src/components/star-toggle";
-import { DataTable } from "@/src/components/table/data-table";
+import { Virtualizer } from "@tanstack/react-virtual";
 import { DataTableToolbar } from "@/src/components/table/data-table-toolbar";
 import {
   DataTableControlsProvider,
@@ -463,7 +463,13 @@ export default function TracesTable({
   type TracesCoreOutput = RouterOutput["traces"]["all"]["traces"][number];
   type TraceMetricOutput = RouterOutput["traces"]["metrics"][number];
 
-  const traceRowData = useMemo(
+  const rowVirtualizer = useVirtualizer({
+    count: traceRowData.length,
+    getScrollElement: () => document.getElementById('table-container'),
+    estimateSize: () => 50,
+  });
+
+const traceRowData = useMemo(
     () =>
       joinTableCoreAndMetrics<TracesCoreOutput, TraceMetricOutput>(
         traces.data?.traces,
@@ -1439,7 +1445,24 @@ export default function TracesTable({
   };
 
   return (
-    <DataTableControlsProvider tableName={tracesFilterConfig.tableName}>
+    <div id="table-container" style={{ overflow: 'auto', height: '100%' }}>
+      {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+        const row = traceRowData[virtualRow.index];
+        return (
+          <div
+            key={row.id}
+            style={{
+              position: 'absolute',
+              top: virtualRow.start,
+              height: virtualRow.size,
+              width: '100%',
+            }}
+          >
+            {/* Render row content here */}
+          </div>
+        );
+      })}
+    </div>ControlsProvider tableName={tracesFilterConfig.tableName}>
       <div className="flex h-full w-full flex-col">
         {showControlsInPageHeader && !hideControls && (
           <TableHeaderControls
