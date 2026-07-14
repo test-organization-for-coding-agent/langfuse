@@ -1,5 +1,6 @@
 "use client";
 import { type OrderByState } from "@langfuse/shared";
+import { useVirtual } from "@tanstack/react-virtual";
 import React, {
   useState,
   useMemo,
@@ -301,7 +302,14 @@ export function DataTable<TData extends object, TValue>({
     return pagination.state.pageIndex + (pagination.hasNextPage ? 2 : 1);
   })();
 
-  const table = useReactTable({
+  const parentRef = useRef(null);
+const rowVirtualizer = useVirtual({
+  size: data.data?.length || 0,
+  parentRef,
+  estimateSize: () => 50,
+});
+
+const table = useReactTable({
     data: data.data ?? [],
     columns,
     onColumnFiltersChange: setColumnFilters,
@@ -705,7 +713,28 @@ function TableBodyComponent<TData>({
   );
 
   return (
-    <TableBody>
+    <TableBody ref={parentRef} style={{ height: `${rowVirtualizer.totalSize}px`, position: 'relative' }}>
+  {rowVirtualizer.virtualItems.map((virtualRow) => {
+    const row = table.getRowModel().rows[virtualRow.index];
+    return (
+      <TableRow
+        key={row.id}
+        data-index={virtualRow.index}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          transform: `translateY(${virtualRow.start}px)`,
+        }}
+      >
+        {row.getVisibleCells().map((cell) => (
+          <TableCell key={cell.id}>
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        ))}
+      </TableRow>
+    );
+  })}
       {data.isLoading || !data.data ? (
         Array.from({ length: skeletonRowCount }).map((_, rowIndex) => (
           <TableRow key={`loading-row-${rowIndex}`} aria-hidden="true">
