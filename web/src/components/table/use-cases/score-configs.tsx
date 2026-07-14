@@ -159,6 +159,7 @@ export function ScoreConfigsTable({ projectId }: { projectId: string }) {
       header: "Created At",
       enableHiding: true,
       defaultHidden: true,
+      enableSorting: true,
     },
     {
       accessorKey: "isArchived",
