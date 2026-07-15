@@ -139,6 +139,11 @@ export function NavUser({ user, items }: UserNavigationProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>{items.map(renderMenuItem)}</DropdownMenuGroup>
+              <DropdownMenuItem asChild>
+                <Link href="https://discord.langfuse.com" target="_blank" rel="noopener noreferrer">
+                  Join Discord
+                </Link>
+              </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
