@@ -136,6 +136,27 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
  * @see https://trpc.io/docs/router
  */
 export const createTRPCRouter = t.router;
+export const promptsRouter = createTRPCRouter({
+  updateTags: protectedProjectProcedure
+    .input(
+      z.object({
+        projectId: z.string(),
+        name: z.string(),
+        tags: z.array(z.object({ id: z.string(), name: z.string() })),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { projectId, name, tags } = input;
+
+      // Update tags for all versions of the prompt
+      await ctx.prisma.prompt.updateMany({
+        where: { projectId, name },
+        data: { tags: { set: tags } },
+      });
+
+      return { success: true };
+    }),
+});
 
 const resolveError = (error: TRPCError) => {
   if (isBaseError(error.cause)) {
