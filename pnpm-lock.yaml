@@ -84,7 +84,7 @@ importers:
         specifier: ^20.2.0
         version: 20.2.0(@types/node@24.3.0)(magicast@0.5.2)
       turbo:
-        specifier: 2.9.18
+        specifier: ^2.9.18
         version: 2.9.18
 
   ee:
