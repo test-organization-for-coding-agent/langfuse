@@ -9,6 +9,11 @@ type MixpanelClientConfig = {
    * Validated at API layer via MIXPANEL_REGIONS in web/src/features/mixpanel-integration/types.ts
    */
   region: string;
+  /**
+   * Timeout (in milliseconds) for fetch requests to Mixpanel.
+   * Defaults to 30 seconds.
+   */
+  fetchTimeoutMs?: number;
 };
 
 export class MixpanelClient {
@@ -17,9 +22,11 @@ export class MixpanelClient {
   private batchSize = 1000; // Similar to PostHog's flushAt setting
   // Gzipped on-wire bytes sent so far, for the export-volume metric.
   private serializedBytes = 0;
+  private fetchTimeoutMs: number;
 
   constructor(config: MixpanelClientConfig) {
     this.config = config;
+    this.fetchTimeoutMs = config.fetchTimeoutMs ?? 30000; // 30 seconds default
   }
 
   /**
@@ -73,6 +80,12 @@ export class MixpanelClient {
     // Create Basic Auth header (token as username, empty password)
     const authHeader = `Basic ${Buffer.from(`${this.config.projectToken}:`).toString("base64")}`;
 
+    // Create an AbortController with a timeout to prevent indefinite hangs
+    const abortController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      abortController.abort();
+    }, this.fetchTimeoutMs);
+
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -82,6 +95,7 @@ export class MixpanelClient {
           Authorization: authHeader,
         },
         body: compressedBody as unknown as BodyInit,
+        signal: abortController.signal,
       });
 
       if (!response.ok) {
@@ -131,6 +145,10 @@ export class MixpanelClient {
     } catch (error) {
       logger.error("Error sending batch to Mixpanel", error);
       throw error;
+    } finally {
+      // Always clear the timeout to prevent resource leaks
+      clearTimeout(timeoutId);
+      abortController.abort();
     }
   }
 
