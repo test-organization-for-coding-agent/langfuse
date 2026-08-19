@@ -426,22 +426,27 @@ export class StringObjectFilter implements Filter {
     } else {
       // For observations/traces tables, use Map access: metadata[key]
       const column = `${prefix}${this.field}`;
+      // Check for key existence in the Map to match the behavior of event tables (KAN-26)
+      // Use has(mapKeys(...), key) which is a proven pattern in the codebase
+      const hasKey = `has(mapKeys(${column}), {${varKeyName}: String})`;
+      const valueAccessor = `${column}[{${varKeyName}: String}]`;
+      const valueParam = `{${varValueName}: String}`;
 
       switch (this.operator) {
         case "=":
-          query = `${column}[{${varKeyName}: String}] = {${varValueName}: String}`;
+          query = `${hasKey} AND (${valueAccessor} = ${valueParam})`;
           break;
         case "contains":
-          query = `position(${column}[{${varKeyName}: String}], {${varValueName}: String}) > 0`;
+          query = `${hasKey} AND (position(${valueAccessor}, ${valueParam}) > 0)`;
           break;
         case "does not contain":
-          query = `position(${column}[{${varKeyName}: String}], {${varValueName}: String}) = 0`;
+          query = `${hasKey} AND (position(${valueAccessor}, ${valueParam}) = 0)`;
           break;
         case "starts with":
-          query = `startsWith(${column}[{${varKeyName}: String}], {${varValueName}: String})`;
+          query = `${hasKey} AND (startsWith(${valueAccessor}, ${valueParam}))`;
           break;
         case "ends with":
-          query = `endsWith(${column}[{${varKeyName}: String}], {${varValueName}: String})`;
+          query = `${hasKey} AND (endsWith(${valueAccessor}, ${valueParam}))`;
           break;
         default:
           throw new Error(`Unsupported operator: ${this.operator}`);
@@ -619,10 +624,21 @@ export class BooleanObjectFilter implements Filter {
     const varName = `booleanObjectFilter${uid}`;
     const column = `${this.tablePrefix ? this.tablePrefix + "." : ""}${this.field}`;
     const value = encodeBooleanScoreEntry(this.key, this.value);
-    const predicate = `has(${column}, {${varName}: String})`;
+    const inverseValue = encodeBooleanScoreEntry(this.key, !this.value);
 
+    if (this.operator === "<>") {
+      // For "<>" (not equal): key must exist with the opposite boolean value (KAN-26)
+      const predicate = `has(${column}, {${varName}: String})`;
+      return {
+        query: predicate,
+        params: { [varName]: inverseValue },
+      };
+    }
+
+    // For "=" (equal): key must exist with the matching boolean value
+    const predicate = `has(${column}, {${varName}: String})`;
     return {
-      query: this.operator === "<>" ? `NOT ${predicate}` : predicate,
+      query: predicate,
       params: { [varName]: value },
     };
   }

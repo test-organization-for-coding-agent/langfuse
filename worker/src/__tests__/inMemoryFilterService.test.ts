@@ -844,6 +844,115 @@ describe("InMemoryFilterService", () => {
       ).toBe(true);
     });
 
+    test("stringObject filters enforce key existence (KAN-26)", () => {
+      // When a metadata key does not exist, all stringObject filters should return false
+      // regardless of the operator or value, to match ClickHouse behavior
+
+      // Test missing key with "=" operator
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "stringObject",
+              key: "nonExistentKey",
+              operator: "=",
+              value: "someValue",
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      // Test missing key with "contains" operator
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "stringObject",
+              key: "nonExistentKey",
+              operator: "contains",
+              value: "someValue",
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      // Test missing key with "does not contain" operator
+      // This is critical: without key existence check, "does not contain" would incorrectly match
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "stringObject",
+              key: "nonExistentKey",
+              operator: "does not contain",
+              value: "someValue",
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      // Test missing key with "starts with" operator
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "stringObject",
+              key: "nonExistentKey",
+              operator: "starts with",
+              value: "some",
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      // Test missing key with "ends with" operator
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "stringObject",
+              key: "nonExistentKey",
+              operator: "ends with",
+              value: "Value",
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      // Test missing key with "does not contain" and empty string value
+      // Should still reject because the key doesn't exist
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "stringObject",
+              key: "nonExistentKey",
+              operator: "does not contain",
+              value: "",
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+    });
+
     test("evaluates numberObject filters correctly", () => {
       expect(
         InMemoryFilterService.evaluateFilter(
@@ -894,6 +1003,57 @@ describe("InMemoryFilterService", () => {
       ).toBe(false);
     });
 
+    test("numberObject filters enforce key existence (KAN-26)", () => {
+      // When a metadata key does not exist, all numberObject filters should return false
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "numberObject",
+              key: "nonExistentNumber",
+              operator: "=",
+              value: 100,
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "numberObject",
+              key: "nonExistentNumber",
+              operator: ">",
+              value: 50,
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "metadata",
+              type: "numberObject",
+              key: "nonExistentNumber",
+              operator: "<",
+              value: 50,
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+    });
+
     test("evaluates booleanObject filters correctly", () => {
       expect(
         InMemoryFilterService.evaluateFilter(
@@ -926,6 +1086,41 @@ describe("InMemoryFilterService", () => {
           fieldMapper,
         ),
       ).toBe(true);
+    });
+
+    test("booleanObject filters enforce key existence (KAN-26)", () => {
+      // When a metadata key does not exist, all booleanObject filters should return false
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "scoreBooleans",
+              type: "booleanObject",
+              key: "nonExistentFlag",
+              operator: "=",
+              value: true,
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
+
+      expect(
+        InMemoryFilterService.evaluateFilter(
+          mockData,
+          [
+            {
+              column: "scoreBooleans",
+              type: "booleanObject",
+              key: "nonExistentFlag",
+              operator: "<>",
+              value: true,
+            },
+          ],
+          fieldMapper,
+        ),
+      ).toBe(false);
     });
 
     test("evaluates null filters correctly", () => {
