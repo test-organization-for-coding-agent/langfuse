@@ -87,6 +87,10 @@ if (
   process.env.NEXT_PUBLIC_POSTHOG_KEY &&
   process.env.NEXT_PUBLIC_POSTHOG_HOST
 ) {
+  // PREREQUISITE: PostHog project-level heatmaps toggle must be enabled in the PostHog project settings
+  // for heatmap capture to work. Heatmap capture is only enabled in the cloud app.
+  const isCloudApp = Boolean(process.env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION);
+
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.posthog.com",
     ui_host: "https://eu.posthog.com",
@@ -102,7 +106,10 @@ if (
       },
     },
     autocapture: false,
-    enable_heatmaps: false,
+    // Enable heatmap capture in cloud app only. Requires project-level heatmaps toggle
+    // to be enabled in PostHog project settings. Heatmaps capture click, mousemove, and
+    // scroll events with coordinates and element metadata (but never text content).
+    enable_heatmaps: isCloudApp,
     persistence: "cookie",
   });
 }
