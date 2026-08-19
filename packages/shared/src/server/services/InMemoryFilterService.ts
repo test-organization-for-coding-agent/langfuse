@@ -329,6 +329,15 @@ export class InMemoryFilterService {
 
     // Type assertion is safe here since we've checked typeof fieldValue === "object" above
     const objectValue = (fieldValue as Record<string, unknown>)[key];
+
+    // Key must exist in the object for string-object filters to match.
+    // This enforces the same key-existence precondition that ClickHouse applies
+    // via the `has(names, key)` conjunct for event tables and Map key validation
+    // for observation/trace tables (KAN-26).
+    if (objectValue === undefined) {
+      return false;
+    }
+
     const stringValue = objectValue?.toString() || "";
     return this.evaluateStringFilter(stringValue, filterValue, operator);
   }
@@ -345,6 +354,12 @@ export class InMemoryFilterService {
 
     // Type assertion is safe here since we've checked typeof fieldValue === "object" above
     const objectValue = (fieldValue as Record<string, unknown>)[key];
+
+    // Key must exist in the object for number-object filters to match (KAN-26).
+    if (objectValue === undefined) {
+      return false;
+    }
+
     const numValue =
       typeof objectValue === "number"
         ? objectValue
@@ -386,9 +401,26 @@ export class InMemoryFilterService {
     // must supply pre-lowercased `name:true|false` entries via their field
     // mapper (raw score string_value is "True"/"False" and would not match).
     const target = encodeBooleanScoreEntry(key, filterValue);
-    const hasValue = Array.isArray(fieldValue)
-      ? fieldValue.map(String).includes(target)
-      : false;
+
+    // For boolean-object filters, fieldValue is an array of encoded entries.
+    // If the array doesn't exist, the key doesn't exist (KAN-26).
+    if (!Array.isArray(fieldValue)) {
+      return false;
+    }
+
+    // Check if the encoded key exists in the array (e.g., "key:true" or "key:false")
+    // If the specific key doesn't exist at all, we need to reject the filter
+    // regardless of operator (KAN-26).
+    const keyPrefix = `${key}:`;
+    const keyExists = fieldValue.some((item) =>
+      String(item).startsWith(keyPrefix),
+    );
+
+    if (!keyExists) {
+      return false;
+    }
+
+    const hasValue = fieldValue.map(String).includes(target);
 
     switch (operator) {
       case "=":
