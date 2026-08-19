@@ -254,6 +254,7 @@ export const handleMixpanelIntegrationProjectJob = async (
     const mixpanel = new MixpanelClient({
       projectToken: executionConfig.decryptedMixpanelProjectToken,
       region: executionConfig.mixpanelRegion,
+      fetchTimeoutMs: env.LANGFUSE_MIXPANEL_FETCH_TIMEOUT_MS,
     });
 
     // Always include scores
