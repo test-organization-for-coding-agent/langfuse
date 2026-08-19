@@ -96,11 +96,15 @@ export function JSONView(props: {
     }
   };
 
+  // Determine if media will be rendered
+  const hasMedia = props.media && props.media.length > 0;
+
   const body = (
     <>
       <div
         className={cn(
-          "io-message-content flex max-w-full min-w-0 gap-2 text-xs wrap-break-word whitespace-pre-wrap",
+          "io-message-content flex min-h-0 max-w-full min-w-0 gap-2 text-xs wrap-break-word whitespace-pre-wrap",
+          !hasMedia && "flex-1",
           props.borderless ? "" : "p-2",
           props.title === "assistant" || props.title === "Output"
             ? "bg-accent-light-green dark:border-accent-dark-green/30"
@@ -122,7 +126,7 @@ export function JSONView(props: {
           </code>
         ) : (
           <div
-            className="max-w-full min-w-0 flex-1 overflow-hidden"
+            className="h-full min-h-0 max-w-full min-w-0 flex-1 overflow-hidden"
             onClick={() => {
               // If externally collapsed and user clicks to expand, sync the state
               if (props.externalJsonCollapsed && props.onToggleCollapse) {
@@ -162,13 +166,13 @@ export function JSONView(props: {
           </div>
         )}
       </div>
-      {props.media && props.media.length > 0 && (
+      {hasMedia && (
         <>
           <div className="text-muted-foreground my-1 px-0 py-1 text-xs">
             Media
           </div>
           <div className="flex flex-wrap gap-2 pt-1 pb-4">
-            {props.media.map((m) => (
+            {props.media!.map((m) => (
               <LangfuseMediaView
                 mediaAPIReturnValue={m}
                 variant="icon"
@@ -184,7 +188,7 @@ export function JSONView(props: {
   return (
     <div
       className={cn(
-        "flex max-h-full min-h-0 max-w-full min-w-0 flex-col",
+        "flex min-h-0 max-w-full min-w-0 flex-col",
         props.className,
         props.scrollable ? "overflow-hidden" : "",
       )}
