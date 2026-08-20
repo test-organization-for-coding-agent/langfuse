@@ -829,15 +829,15 @@ function TableBodyComponent<TData>({
                           cell.getContext(),
                         )}
                       </div>
-                    ) : isStringCell && !isSmallRowHeight ? (
-                      <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden text-ellipsis">
+                    ) : isSmallRowHeight ? (
+                      flexRender(cell.column.columnDef.cell, cell.getContext())
+                    ) : (
+                      <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-y-auto text-ellipsis">
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext(),
                         )}
                       </div>
-                    ) : (
-                      flexRender(cell.column.columnDef.cell, cell.getContext())
                     )}
                   </div>
                 </TableCell>
