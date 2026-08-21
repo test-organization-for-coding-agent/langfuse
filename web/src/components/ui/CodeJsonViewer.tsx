@@ -122,7 +122,7 @@ export function JSONView(props: {
           </code>
         ) : (
           <div
-            className="max-w-full min-w-0 flex-1 overflow-hidden"
+            className="max-w-full min-w-0 h-full flex-1 overflow-hidden"
             onClick={() => {
               // If externally collapsed and user clicks to expand, sync the state
               if (props.externalJsonCollapsed && props.onToggleCollapse) {
@@ -157,7 +157,7 @@ export function JSONView(props: {
                 ) : undefined;
               }}
               customizeCopy={(node) => stringifyJsonNode(node)}
-              className="w-full max-w-full min-w-0"
+              className="w-full max-w-full min-w-0 h-full"
             />
           </div>
         )}
