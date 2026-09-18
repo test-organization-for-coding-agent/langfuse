@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { type Prisma, type ScoreDomain, deepParseJson } from "@langfuse/shared";
 import { PrettyJsonView } from "@/src/components/ui/PrettyJsonView";
 import { type MetadataFilterActions } from "@/src/components/table/ValueCell";
-import { MARKDOWN_RENDER_CHARACTER_LIMIT } from "@/src/utils/constants";
+import { useMarkdownRenderCharacterLimit } from "@/src/features/markdown/MarkdownRenderConfigProvider";
 import { type MediaReturnType } from "@/src/features/media/validation";
 import { useChatMLParser } from "./hooks/useChatMLParser";
 import { ChatMessageList } from "./components/ChatMessageList";
@@ -141,6 +141,8 @@ export function IOPreviewPretty({
   environment = "default",
   showCorrections = true,
 }: IOPreviewPrettyProps) {
+  const characterLimit = useMarkdownRenderCharacterLimit();
+
   // Use pre-parsed data if available (from useParsedObservation hook),
   // otherwise parse with size/depth limits to prevent UI freeze
   // IMPORTANT: Don't parse while isParsing=true to avoid double-parsing with different object references
@@ -219,10 +221,10 @@ export function IOPreviewPretty({
     const messagesSize = estimateSize(allMessages);
     const totalSize = inputSize + outputSize + messagesSize;
 
-    const shouldRender = totalSize <= MARKDOWN_RENDER_CHARACTER_LIMIT;
+    const shouldRender = totalSize <= characterLimit;
 
     return shouldRender;
-  }, [parsedInput, parsedOutput, allMessages]);
+  }, [parsedInput, parsedOutput, allMessages, characterLimit]);
 
   // Prepare additional input (only if non-empty)
   const additionalInputToShow = useMemo(() => {

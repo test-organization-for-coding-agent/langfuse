@@ -24,6 +24,9 @@ export const publicRouter = createTRPCRouter({
       legacyTracingIoSearchEnabled:
         env.LANGFUSE_DISABLE_LEGACY_TRACING_IO_SEARCH !== "true",
     })),
+  markdownRenderConfig: publicProcedure.query(() => ({
+    characterLimit: env.LANGFUSE_MARKDOWN_RENDER_CHARACTER_LIMIT,
+  })),
   checkUpdate: publicProcedure.query(async () => {
     // Skip update check on Langfuse Cloud
     if (env.NEXT_PUBLIC_LANGFUSE_CLOUD_REGION) return null;
