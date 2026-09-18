@@ -17,6 +17,7 @@ import { useTheme } from "next-themes";
 import { ImageOff, Info } from "lucide-react";
 import { usePostHogClientCapture } from "@/src/features/posthog-analytics/usePostHogClientCapture";
 import { useMarkdownContext } from "@/src/features/theming/useMarkdownContext";
+import { useMarkdownRenderCharacterLimit } from "@/src/features/markdown/MarkdownRenderConfigProvider";
 import { MentionBadge } from "@/src/features/comments/components/MentionBadge";
 import { type ExtraProps as ReactMarkdownExtraProps } from "react-markdown";
 import {
@@ -212,14 +213,15 @@ function MarkdownRenderer({
   customCodeHeaderClassName?: string;
 }) {
   const promptReferenceProjectId = usePromptReferenceProjectId();
+  const characterLimit = useMarkdownRenderCharacterLimit();
 
   // Guard against payloads that would overflow the JS call stack while
   // react-markdown recursively walks the parsed tree (crashes Firefox, whose
   // stack is much smaller than Chrome's). Rendered as plain text instead.
   // See markdown-render-limits.ts for the mechanism.
   const tooLargeOrDeep = useMemo(
-    () => exceedsMarkdownRenderLimits(markdown),
-    [markdown],
+    () => exceedsMarkdownRenderLimits(markdown, characterLimit),
+    [markdown, characterLimit],
   );
 
   if (tooLargeOrDeep) {

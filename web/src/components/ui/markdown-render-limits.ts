@@ -126,8 +126,20 @@ export function estimateMarkdownNestingDepth(content: string): number {
  * Whether `content` should be rendered as plain text rather than parsed as GFM
  * markdown, to avoid stack-overflow crashes on pathologically large or deeply
  * nested payloads. See the module header for the mechanism.
+ *
+ * @param content The markdown content to check
+ * @param characterLimit Optional character limit. If provided, uses the maximum
+ *                      of this value and MARKDOWN_MAX_RENDER_BYTES (150k floor).
  */
-export function exceedsMarkdownRenderLimits(content: string): boolean {
-  if (content.length > MARKDOWN_MAX_RENDER_BYTES) return true;
+export function exceedsMarkdownRenderLimits(
+  content: string,
+  characterLimit?: number,
+): boolean {
+  // Enforce 150k floor: use max of configurable limit and the safety floor
+  const effectiveLimit = characterLimit
+    ? Math.max(characterLimit, MARKDOWN_MAX_RENDER_BYTES)
+    : MARKDOWN_MAX_RENDER_BYTES;
+
+  if (content.length > effectiveLimit) return true;
   return estimateMarkdownNestingDepth(content) > MARKDOWN_MAX_NESTING_DEPTH;
 }

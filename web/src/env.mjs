@@ -482,6 +482,10 @@ export const env = createEnv({
     AWS_SECRET_ACCESS_KEY: z.string().optional(),
     LANGFUSE_AWS_BEDROCK_REGION: z.string().optional(),
     LANGFUSE_IN_APP_AGENT_AWS_PROFILE: z.string().optional(),
+    LANGFUSE_MARKDOWN_RENDER_CHARACTER_LIMIT: z.coerce
+      .number()
+      .int()
+      .default(150000),
   },
 
   /**
@@ -891,6 +895,9 @@ export const env = createEnv({
       process.env.LANGFUSE_OBSERVATIONS_V2_SHADOW_QUERY_SAMPLE_RATE,
     LANGFUSE_BLOCKED_USERIDS_CHATCOMPLETION:
       process.env.LANGFUSE_BLOCKED_USERIDS_CHATCOMPLETION,
+    LANGFUSE_MARKDOWN_RENDER_CHARACTER_LIMIT:
+      process.env.LANGFUSE_MARKDOWN_RENDER_CHARACTER_LIMIT ??
+      process.env.NEXT_PUBLIC_MARKDOWN_RENDER_CHARACTER_LIMIT,
   },
   // Skip validation in Docker builds
   // DOCKER_BUILD is set in Dockerfile

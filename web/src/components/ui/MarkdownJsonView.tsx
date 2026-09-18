@@ -6,10 +6,10 @@ import { Button } from "@/src/components/ui/button";
 import { PrettyJsonView } from "@/src/components/ui/PrettyJsonView";
 import { MarkdownView } from "@/src/components/ui/MarkdownViewer";
 import { type MediaReturnType } from "@/src/features/media/validation";
+import { useMarkdownRenderCharacterLimit } from "@/src/features/markdown/MarkdownRenderConfigProvider";
 import { Check, Copy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type z } from "zod";
-import { MARKDOWN_RENDER_CHARACTER_LIMIT } from "@/src/utils/constants";
 
 type MarkdownJsonViewHeaderProps = {
   title: string | React.ReactNode;
@@ -64,12 +64,13 @@ export function MarkdownJsonViewHeader({
 const isSupportedMarkdownFormat = (
   content: unknown,
   contentValidation: z.ZodSafeParseResult<z.infer<typeof OpenAIContentSchema>>,
+  characterLimit: number,
 ): content is z.infer<typeof OpenAIContentSchema> => {
   if (!contentValidation.success) return false;
 
   // Don't render if markdown content is huge
   const contentSize = JSON.stringify(content || {}).length;
-  if (contentSize > MARKDOWN_RENDER_CHARACTER_LIMIT) {
+  if (contentSize > characterLimit) {
     return false;
   }
 
@@ -100,6 +101,8 @@ export function MarkdownJsonView({
   /** Content to render between header and main content (e.g., thinking blocks) */
   afterHeader?: React.ReactNode;
 }) {
+  const characterLimit = useMarkdownRenderCharacterLimit();
+
   const validatedOpenAIContent = useMemo(
     () => OpenAIContentSchema.safeParse(content),
     [content],
@@ -108,6 +111,7 @@ export function MarkdownJsonView({
   const canEnableMarkdown = isSupportedMarkdownFormat(
     content,
     validatedOpenAIContent,
+    characterLimit,
   );
 
   return (
